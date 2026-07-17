@@ -1,5 +1,14 @@
 {$DOMAIN} {
-	reverse_proxy app:3000
+	reverse_proxy app:3000 {
+		# Overwrite rather than append: Caddy is the internet-facing edge here,
+		# so any X-Forwarded-For a client sends is untrusted input. Without this,
+		# Caddy's default behavior appends the real IP after whatever the client
+		# supplied, and a naive `.split(",")[0]` read (see getClientIp in
+		# src/lib/rate-limit.ts) picks the attacker-controlled value instead —
+		# defeating every IP-based rate limit in the app (login brute force,
+		# student lookup enumeration, booking spam).
+		header_up X-Forwarded-For {http.request.remote.host}
+	}
 	encode gzip
 
 	header {

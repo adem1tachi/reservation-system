@@ -60,10 +60,20 @@ export async function checkRateLimit(
   }
 }
 
-/** Best-effort client IP from proxy headers (set by Caddy in production). */
+/**
+ * Best-effort client IP from proxy headers (set by Caddy in production).
+ * Reads the *last* entry, not the first: Caddy is configured (Caddyfile) to
+ * overwrite X-Forwarded-For with the real peer address, but even without
+ * that config a single trusted reverse proxy always appends its view of the
+ * client as the final hop — any earlier entries are attacker-supplied and
+ * must not be trusted for rate-limiting identity.
+ */
 export async function getClientIp(): Promise<string> {
   const h = await headers();
   const forwarded = h.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]!.trim();
+  if (forwarded) {
+    const parts = forwarded.split(",");
+    return parts[parts.length - 1]!.trim();
+  }
   return h.get("x-real-ip") ?? "unknown";
 }

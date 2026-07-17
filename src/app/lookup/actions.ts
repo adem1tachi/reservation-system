@@ -31,9 +31,19 @@ export async function lookupAction(_prevState: LookupState, formData: FormData):
   }
 
   const ip = await getClientIp();
-  const allowed = await checkRateLimit("lookup", ip, 20, 60 * 60);
-  if (!allowed) {
+  const allowedByIp = await checkRateLimit("lookup-ip", ip, 20, 60 * 60);
+  if (!allowedByIp) {
     return { error: "Too many lookup attempts from this connection. Try again later." };
+  }
+
+  // Second, independent limit keyed on the studentId itself: studentId and
+  // phone are both semi-guessable (see cancelReservationByToken's doc comment
+  // on this trust model), so an attacker who already knows one target's
+  // studentId shouldn't be able to brute-force the matching phone number just
+  // by spreading guesses across IPs.
+  const allowedByStudent = await checkRateLimit("lookup-student", parsed.data.studentId, 20, 60 * 60);
+  if (!allowedByStudent) {
+    return { error: "Too many lookup attempts for this Student ID. Try again later." };
   }
 
   const reservations = await findReservationsByStudent(parsed.data.studentId, parsed.data.phone);
