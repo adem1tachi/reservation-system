@@ -29,10 +29,10 @@ export default async function BookServicePage({
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-12">
       <div>
-        <Link href="/" className="text-sm underline">
+        <Link href="/" className="link text-sm">
           &larr; All resources
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">{service.name}</h1>
+        <h1 className="mt-2 text-3xl font-semibold">{service.name}</h1>
         {service.description && <p className="mt-1 text-gray-600">{service.description}</p>}
       </div>
 
@@ -40,23 +40,28 @@ export default async function BookServicePage({
         <p className="text-gray-600">No upcoming dates are available for this service.</p>
       ) : (
         <>
-          <div className="flex flex-wrap gap-2">
-            {bookableDates.map((d) => {
-              const ds = formatLocalDate(d);
-              const isSelected = ds === selectedDateStr;
-              return (
-                <Link
-                  key={ds}
-                  href={`/book/${serviceId}?date=${ds}`}
-                  className={
-                    "rounded border px-3 py-1.5 text-sm " +
-                    (isSelected ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300")
-                  }
-                >
-                  {ds}
-                </Link>
-              );
-            })}
+          <div>
+            <p className="mb-2 text-sm font-medium text-gray-700">Choose a date</p>
+            <div className="flex flex-wrap gap-2">
+              {bookableDates.map((d) => {
+                const ds = formatLocalDate(d);
+                const isSelected = ds === selectedDateStr;
+                return (
+                  <Link
+                    key={ds}
+                    href={`/book/${serviceId}?date=${ds}`}
+                    className={
+                      "rounded-md border px-3 py-2 text-sm font-medium " +
+                      (isSelected
+                        ? "border-primary bg-primary text-white"
+                        : "border-gray-300 hover:border-primary hover:text-primary")
+                    }
+                  >
+                    {ds}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
 
           <BookingForm action={submitBooking.bind(null, serviceId)} date={selectedDateStr} slots={slots} />

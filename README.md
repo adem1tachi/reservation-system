@@ -4,18 +4,26 @@ Internal booking management system for a single institution. Admins define booka
 
 ## Local development
 
-Prerequisites: Node.js 20, Docker (for Postgres).
+Prerequisites:
+
+- Node.js 20+ and npm
+- Docker + Docker Compose (for Postgres)
+- The institution's logo at `public/ensea-logo.svg` — the header (`src/app/site-header.tsx`) references this exact path; swap in your own institution's logo under that filename (or update the path in `site-header.tsx` if you rename it)
 
 ```bash
 cp .env.example .env        # fill in real values (SESSION_SECRET, DB password)
+npm install                 # installs deps and generates the Prisma client
 docker compose up -d db     # starts local Postgres on 127.0.0.1:5435
 npx prisma migrate deploy   # apply migrations
 npx prisma db seed          # creates one admin account + sample services (prints the password)
-npm install
 npm run dev
 ```
 
 Visit `http://localhost:3000` for the public booking UI and `http://localhost:3000/admin/login` for the admin dashboard.
+
+**Resetting the admin password:** `prisma/seed.ts` upserts the admin by username but only sets the password on *create* — re-running `npx prisma db seed` against an existing account prints a new password without actually saving it. To really reset it, delete the row first (`DELETE FROM "Admin" WHERE username = 'admin';` via `psql`) and then re-run the seed command so it goes through the create path.
+
+**Turbopack stale-CSS cache:** if changes to `globals.css` or new Tailwind utility classes don't show up after a save (page still looks unstyled), stop the dev server and run `rm -rf .next` before restarting — Turbopack's dev cache can occasionally keep serving a stale CSS bundle.
 
 ## Architecture
 

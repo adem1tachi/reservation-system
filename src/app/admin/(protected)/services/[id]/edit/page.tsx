@@ -13,8 +13,8 @@ export default async function EditServicePage({ params }: { params: Promise<{ id
   const boundAction = updateServiceAction.bind(null, id);
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">Edit {service.name}</h1>
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-semibold">Edit {service.name}</h1>
       <ServiceForm action={boundAction} defaults={service} submitLabel="Save changes" />
     </div>
   );

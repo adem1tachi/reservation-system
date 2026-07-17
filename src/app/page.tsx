@@ -12,19 +12,30 @@ export default async function Home() {
   const services = await listActiveBookingServices();
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-12">
-      <h1 className="text-2xl font-semibold">Book a resource</h1>
+    <main className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-12">
+      <div>
+        <h1 className="text-3xl font-semibold">Book a resource</h1>
+        <p className="mt-1 text-gray-600">Choose a resource below to see available times.</p>
+      </div>
 
       {services.length === 0 ? (
         <p className="text-gray-600">No booking services are available right now.</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="divide-y divide-gray-200 border-t border-b border-gray-200">
           {services.map((service) => (
-            <li key={service.id} className="rounded border border-gray-200 p-4">
-              <Link href={`/book/${service.id}`} className="text-lg font-medium underline">
-                {service.name}
+            <li key={service.id}>
+              <Link
+                href={`/book/${service.id}`}
+                className="flex items-center justify-between gap-4 px-2 py-4 hover:bg-gray-50"
+              >
+                <span>
+                  <span className="text-lg font-medium">{service.name}</span>
+                  {service.description && <p className="mt-1 text-sm text-gray-600">{service.description}</p>}
+                </span>
+                <span className="text-primary" aria-hidden>
+                  &rarr;
+                </span>
               </Link>
-              {service.description && <p className="mt-1 text-sm text-gray-600">{service.description}</p>}
             </li>
           ))}
         </ul>
@@ -32,7 +43,7 @@ export default async function Home() {
 
       <RecentBookingsWidget />
 
-      <Link href="/lookup" className="text-sm underline">
+      <Link href="/lookup" className="link text-sm">
         Already booked? Look up or cancel your reservation
       </Link>
     </main>

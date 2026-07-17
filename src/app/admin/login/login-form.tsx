@@ -8,20 +8,13 @@ export function LoginForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1.5">
         <label htmlFor="username" className="text-sm font-medium">
           Username
         </label>
-        <input
-          id="username"
-          name="username"
-          type="text"
-          required
-          autoComplete="username"
-          className="rounded border border-gray-300 px-3 py-2"
-        />
+        <input id="username" name="username" type="text" required autoComplete="username" className="input" />
       </div>
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1.5">
         <label htmlFor="password" className="text-sm font-medium">
           Password
         </label>
@@ -31,15 +24,11 @@ export function LoginForm() {
           type="password"
           required
           autoComplete="current-password"
-          className="rounded border border-gray-300 px-3 py-2"
+          className="input"
         />
       </div>
       {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded bg-gray-900 px-4 py-2 text-white disabled:opacity-50"
-      >
+      <button type="submit" disabled={pending} className="btn-primary">
         {pending ? "Signing in..." : "Sign in"}
       </button>
     </form>

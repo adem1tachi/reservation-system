@@ -22,12 +22,12 @@ export function BookingForm({
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} className="flex flex-col gap-6">
       <input type="hidden" name="date" value={date} />
       <input type="hidden" name="slotStartTime" value={selectedSlot ?? ""} />
 
       <div>
-        <p className="mb-2 text-sm font-medium">Available times</p>
+        <p className="mb-2 text-sm font-medium text-gray-700">Choose a time</p>
         <div className="flex flex-wrap gap-2">
           {slots.map((slot) => (
             <button
@@ -37,12 +37,12 @@ export function BookingForm({
               onClick={() => setSelectedSlot(slot.startTime)}
               aria-pressed={selectedSlot === slot.startTime}
               className={
-                "rounded border px-3 py-2 text-sm " +
+                "rounded-md border px-3 py-2 text-sm font-medium " +
                 (!slot.available
                   ? "cursor-not-allowed border-gray-200 text-gray-400 line-through"
                   : selectedSlot === slot.startTime
-                    ? "border-gray-900 bg-gray-900 text-white"
-                    : "border-gray-300 hover:border-gray-500")
+                    ? "border-primary bg-primary text-white"
+                    : "border-gray-300 hover:border-primary hover:text-primary")
               }
             >
               {slot.startTime}
@@ -52,23 +52,22 @@ export function BookingForm({
         {fieldError("slotStartTime") && <p className="mt-1 text-xs text-red-600">{fieldError("slotStartTime")}</p>}
       </div>
 
-      <Field label="Full name" error={fieldError("studentName")}>
-        <input name="studentName" required className="input" />
-      </Field>
-      <Field label="Student ID" error={fieldError("studentId")}>
-        <input name="studentId" required className="input" />
-      </Field>
-      <Field label="Phone number" error={fieldError("phone")}>
-        <input name="phone" type="tel" required className="input" />
-      </Field>
+      <div className="flex flex-col gap-4 border-t border-gray-200 pt-6">
+        <p className="text-sm font-medium text-gray-700">Your details</p>
+        <Field label="Full name" error={fieldError("studentName")}>
+          <input name="studentName" required className="input" />
+        </Field>
+        <Field label="Student ID" error={fieldError("studentId")}>
+          <input name="studentId" required className="input" />
+        </Field>
+        <Field label="Phone number" error={fieldError("phone")}>
+          <input name="phone" type="tel" required className="input" />
+        </Field>
+      </div>
 
       {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
 
-      <button
-        type="submit"
-        disabled={pending || !selectedSlot}
-        className="rounded bg-gray-900 px-4 py-2 text-white disabled:opacity-50"
-      >
+      <button type="submit" disabled={pending || !selectedSlot} className="btn-primary self-start">
         {pending ? "Booking..." : "Confirm booking"}
       </button>
     </form>
@@ -77,7 +76,7 @@ export function BookingForm({
 
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       <label className="text-sm font-medium">{label}</label>
       {children}
       {error && <p className="text-xs text-red-600">{error}</p>}

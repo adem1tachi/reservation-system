@@ -14,12 +14,12 @@ export function RecentBookingsWidget() {
   if (!bookings || bookings.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-2 rounded border border-gray-200 p-4">
+    <div className="flex flex-col gap-2 border-t border-gray-200 pt-4">
       <h2 className="text-sm font-medium text-gray-500">Your recent bookings on this device</h2>
       <ul className="flex flex-col gap-1">
         {bookings.map((b) => (
           <li key={b.lookupToken}>
-            <Link href={`/receipt/${b.lookupToken}`} className="text-sm underline">
+            <Link href={`/receipt/${b.lookupToken}`} className="link text-sm">
               {b.serviceName} &middot; {b.date} {b.slotStartTime}
             </Link>
           </li>

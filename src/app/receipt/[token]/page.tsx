@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getReservationByLookupToken } from "@/lib/data/reservations";
+import { StatusBadge } from "@/app/status-badge";
 import { SaveToLocalStorage } from "./save-to-local-storage";
 import { cancelAction } from "./actions";
 
@@ -31,10 +32,15 @@ export default async function ReceiptPage({ params }: { params: Promise<{ token:
         }}
       />
 
-      <h1 className="text-2xl font-semibold">Booking receipt</h1>
-      <p className="text-gray-600">{STATUS_NOTE[reservation.effectiveStatus]}</p>
+      <div>
+        <h1 className="text-3xl font-semibold">Booking receipt</h1>
+        <div className="mt-2 flex items-center gap-2">
+          <StatusBadge status={reservation.effectiveStatus} />
+          <p className="text-gray-600">{STATUS_NOTE[reservation.effectiveStatus]}</p>
+        </div>
+      </div>
 
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded border border-gray-200 p-4 text-sm">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 border-t border-b border-gray-200 py-5 text-sm">
         <dt className="text-gray-500">Resource</dt>
         <dd>{reservation.bookingService.name}</dd>
         <dt className="text-gray-500">Date</dt>
@@ -47,24 +53,22 @@ export default async function ReceiptPage({ params }: { params: Promise<{ token:
         <dd>{reservation.studentName}</dd>
         <dt className="text-gray-500">Student ID</dt>
         <dd>{reservation.studentId}</dd>
-        <dt className="text-gray-500">Status</dt>
-        <dd>{reservation.effectiveStatus}</dd>
       </dl>
 
-      <div className="flex flex-wrap items-center gap-4">
-        <a href={`/receipt/${token}/pdf`} className="rounded bg-gray-900 px-4 py-2 text-sm text-white">
+      <div className="flex flex-wrap items-center gap-3">
+        <a href={`/receipt/${token}/pdf`} className="btn-primary">
           Download PDF receipt
         </a>
         {canCancel && (
           <form action={cancelAction.bind(null, token)}>
-            <button type="submit" className="rounded border border-red-600 px-4 py-2 text-sm text-red-600">
+            <button type="submit" className="btn-danger">
               Cancel reservation
             </button>
           </form>
         )}
       </div>
 
-      <Link href="/" className="text-sm underline">
+      <Link href="/" className="link text-sm">
         Back to resources
       </Link>
     </main>
