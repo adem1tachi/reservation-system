@@ -78,3 +78,4 @@ To restore: `gunzip -c backups/daily/reservation-<timestamp>.sql.gz | docker com
 ### Health check
 
 `GET /api/health` checks database connectivity and returns `{"status":"ok"}` — useful for uptime monitoring.
+# reservation-system
