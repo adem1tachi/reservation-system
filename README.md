@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Reservation System
 
-## Getting Started
+Internal booking management system for a single institution. Admins define bookable resources (rooms, equipment, sports facilities, etc.) with rules — hours, slot length, approval mode, per-student limits, advance-booking windows — and the system generates available time slots and enforces the rules automatically. Students book without creating an account, using only name, Student ID, and phone number.
 
-First, run the development server:
+## Local development
+
+Prerequisites: Node.js 20, Docker (for Postgres).
 
 ```bash
+cp .env.example .env        # fill in real values (SESSION_SECRET, DB password)
+docker compose up -d db     # starts local Postgres on 127.0.0.1:5435
+npx prisma migrate deploy   # apply migrations
+npx prisma db seed          # creates one admin account + sample services (prints the password)
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Visit `http://localhost:3000` for the public booking UI and `http://localhost:3000/admin/login` for the admin dashboard.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Architecture
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Next.js 16 (App Router)** — one app serves both the public booking UI and the admin dashboard. Mutations are Server Actions (built-in Origin/Host CSRF protection); `src/proxy.ts` does an optimistic session-cookie check for `/admin/*`, but the real authorization boundary is `verifySession()` in `src/lib/dal.ts`, called independently by every admin Server Action and data read.
+- **PostgreSQL 16 + Prisma 7** (driver adapter, `@prisma/adapter-pg`) — see `prisma/schema.prisma`. The no-double-booking guarantee is a partial unique index on `(bookingServiceId, reservationDate, slotStartTime) WHERE status IN ('PENDING','CONFIRMED')`, combined with a Postgres advisory lock (keyed on service+student) inside the booking transaction to serialize a student's own concurrent double-submits against their per-resource limit. See `src/lib/data/reservations.ts`.
+- **iron-session** for the admin session cookie, **@node-rs/argon2** for password hashing.
+- **node-cron**, registered in `src/instrumentation.ts`, sweeps every 5 minutes to auto-expire overdue `PENDING` reservations; all read paths also compute an "effective status" (`src/lib/slots.ts`) so the UI is never stale between sweeps.
+- **rate-limiter-flexible** (Postgres-backed) rate-limits login, booking, and lookup actions.
+- **pdf-lib** generates the plain-text PDF receipt; the browser also keeps a `localStorage` list of recent bookings as a same-device convenience (not a source of truth — Student ID + phone lookup at `/lookup` is the real recovery path).
 
-## Learn More
+## Deployment (VPS)
 
-To learn more about Next.js, take a look at the following resources:
+Prerequisites: a VPS with Docker + Docker Compose, and a domain's DNS A record pointed at the VPS IP (Caddy needs this to provision a TLS certificate automatically).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+git clone <repo-url> && cd reservation-system
+cp .env.example .env
+# Edit .env: set POSTGRES_PASSWORD, SESSION_SECRET (openssl rand -base64 32),
+# TZ (the institution's local timezone, e.g. Africa/Cairo), and DOMAIN.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+docker compose up -d --build
+```
 
-## Deploy on Vercel
+This builds and starts three services: `db` (Postgres), a one-off `migrate` step that applies pending Prisma migrations before `app` starts, `app` (the Next.js server), and `caddy` (reverse proxy + automatic HTTPS via Let's Encrypt).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Create the first admin account once, against the running stack:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+docker compose run --rm -e ADMIN_USERNAME=admin -e ADMIN_PASSWORD='choose-a-strong-password' migrate npx tsx prisma/seed.ts
+```
+
+### Updating
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+`migrate` re-runs automatically and only applies new migrations; `app` won't start until it completes successfully.
+
+### Backups
+
+`scripts/backup.sh` runs `pg_dump` inside the `db` container and writes a gzipped dump to `./backups/daily` (with a monthly copy on the 1st), rotating old files. Schedule it on the host:
+
+```bash
+crontab -e
+# 0 2 * * * /path/to/reservation-system/scripts/backup.sh >> /var/log/reservation-backup.log 2>&1
+```
+
+To restore: `gunzip -c backups/daily/reservation-<timestamp>.sql.gz | docker compose exec -T db psql -U <user> <db>`.
+
+### Health check
+
+`GET /api/health` checks database connectivity and returns `{"status":"ok"}` — useful for uptime monitoring.

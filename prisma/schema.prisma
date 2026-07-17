@@ -1,0 +1,124 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BookingMode {
+  INSTANT
+  APPROVAL
+}
+
+enum LimitPeriodType {
+  CALENDAR_DAY
+  CALENDAR_WEEK
+  CALENDAR_MONTH
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum AuditActorType {
+  ADMIN
+  SYSTEM
+  STUDENT
+}
+
+model Admin {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  decidedReservations Reservation[] @relation("DecidedBy")
+}
+
+model BookingService {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+
+  /// 0 = Sunday .. 6 = Saturday
+  daysOfWeek          Int[]
+  startTime           String // "HH:mm", stored as text to avoid timezone-bearing Time semantics
+  endTime             String // "HH:mm"
+  slotDurationMinutes Int
+
+  bookingMode BookingMode
+
+  maxBookingsPerStudent Int
+  limitPeriodType       LimitPeriodType
+
+  minAdvanceHours Int
+  maxAdvanceDays  Int
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  reservations Reservation[]
+
+  @@index([isActive])
+}
+
+model Reservation {
+  id String @id @default(uuid())
+
+  bookingService   BookingService @relation(fields: [bookingServiceId], references: [id])
+  bookingServiceId String
+
+  studentName String
+  studentId   String
+  phone       String
+
+  reservationDate DateTime @db.Date
+  slotStartTime   String // "HH:mm"
+  slotEndTime     String // "HH:mm"
+
+  status ReservationStatus
+
+  lookupToken String @unique @default(uuid())
+
+  createdAt DateTime @default(now())
+
+  decidedAt   DateTime?
+  decidedBy   Admin?    @relation("DecidedBy", fields: [decidedById], references: [id])
+  decidedById String?
+
+  cancelledAt  DateTime?
+  cancelReason String?
+
+  // Prevents two active (pending/confirmed) reservations from ever
+  // occupying the same resource+date+slot, regardless of app-level races.
+  @@unique([bookingServiceId, reservationDate, slotStartTime], where: raw("status IN ('PENDING', 'CONFIRMED')"))
+  @@index([bookingServiceId, studentId, status, reservationDate])
+  @@index([bookingServiceId, reservationDate])
+  @@index([studentId, phone])
+}
+
+model AuditLog {
+  id String @id @default(uuid())
+
+  actorType AuditActorType
+  actorId   String?
+
+  action     String
+  entityType String
+  entityId   String
+
+  metadata Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([entityType, entityId])
+}
